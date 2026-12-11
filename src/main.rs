@@ -1,14 +1,14 @@
-#![no_std]
-#![no_main]
+use std::process::Command;
 
-use core::panic::PanicInfo; 
+fn main() {
+    let bios_path = env!("BIOS_PATH");
+    let qemu = r"C:\Program Files\qemu\qemu-system-x86_64.exe";
 
-#[panic_handler]
-fn panic(_info: &PanicInfo) -> ! {
-    loop {}
-}
+    let mut cmd = Command::new(qemu);
+    cmd.arg("-drive").arg(format!("format=raw,file={bios_path}"));
+    cmd.arg("-serial").arg("stdio");
+    cmd.arg("-no-reboot");
 
-#[unsafe(no_mangle)]
-pub extern "C" fn _start() -> ! {
-    loop {}
+    let status = cmd.status().unwrap();
+    std::process::exit(status.code().unwrap_or(1));
 }
