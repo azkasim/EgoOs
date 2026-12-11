@@ -15,13 +15,20 @@ fn kernel_main(boot_info: &'static mut BootInfo) -> ! {
     }
     interrupts::init_idt();
 
-    println!("Hello from EgoOS!");
+   println!("Hello from EgoOS!");
     println!("1 + 1 = {}", 1 + 1);
-    loop {}
+
+    unsafe { interrupts::PICS.lock().initialize() };
+    x86_64::instructions::interrupts::enable();
+    loop {
+        x86_64::instructions::hlt();
+    }
 }
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     println!("KERNEL PANIC: {}", info);
-    loop {}
+    loop {
+        x86_64::instructions::hlt();
+    }
 }

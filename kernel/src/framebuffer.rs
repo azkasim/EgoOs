@@ -88,9 +88,11 @@ pub fn init(framebuffer: FrameBuffer) {
 }
 
 pub fn _print(args: fmt::Arguments) {
-    if let Some(ref mut writer) = *WRITER.lock() {
-        writer.write_fmt(args).unwrap();
-    }
+    x86_64::instructions::interrupts::without_interrupts(|| {
+        if let Some(ref mut writer) = *WRITER.lock() {
+            writer.write_fmt(args).unwrap();
+        }
+    });
 }
 
 #[macro_export]
