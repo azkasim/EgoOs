@@ -1,5 +1,6 @@
 use bootloader_api::info::{FrameBuffer, FrameBufferInfo};
-use core::fmt;
+use core::fmt::{self, Write};
+use spin::Mutex;
 use noto_sans_mono_bitmap::{get_raster, get_raster_width, FontWeight, RasterHeight};
 
 const FONT_SIZE: RasterHeight = RasterHeight::Size16;
@@ -7,6 +8,8 @@ const FONT_WEIGHT: FontWeight = FontWeight::Regular;
 const CHAR_WIDTH: usize = get_raster_width(FONT_WEIGHT, FONT_SIZE);
 const LINE_HEIGHT: usize = FONT_SIZE as usize;
 const MARGIN: usize = 8;
+
+pub static WRITER: Mutex<Option<Writer>> = Mutex::new(None);
 
 pub struct Writer {
     buffer: &'static mut [u8],
@@ -76,4 +79,27 @@ impl fmt::Write for Writer {
         }
         Ok(())
     }
+}
+
+
+pub fn init(framebuffer: FrameBuffer) {
+    let writer = Writer::new(framebuffer);
+    *WRITER.lock() = Some(writer);
+}
+
+pub fn _print(args: fmt::Arguments) {
+    if let Some(ref mut writer) = *WRITER.lock() {
+        writer.write_fmt(args).unwrap();
+    }
+}
+
+#[macro_export]
+macro_rules! print {
+    ($($arg:tt)*) => ($crate::framebuffer::_print(format_args!($($arg)*)));
+}
+
+#[macro_export]
+macro_rules! println {
+    () => ($crate::print!("\n"));
+    ($($arg:tt)*) => ($crate::print!("{}\n", format_args!($($arg)*)));
 }
