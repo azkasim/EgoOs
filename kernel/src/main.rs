@@ -1,6 +1,8 @@
 #![no_std]
 #![no_main]
+#![feature(abi_x86_interrupt)]
 mod framebuffer;
+mod interrupts;
 
 use bootloader_api::{entry_point, BootInfo};
 use core::panic::PanicInfo;
@@ -11,6 +13,7 @@ fn kernel_main(boot_info: &'static mut BootInfo) -> ! {
     if let Some(fb) = boot_info.framebuffer.take() {
         framebuffer::init(fb);
     }
+    interrupts::init_idt();
 
     println!("Hello from EgoOS!");
     println!("1 + 1 = {}", 1 + 1);
