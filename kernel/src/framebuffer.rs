@@ -1,0 +1,79 @@
+use bootloader_api::info::{FrameBuffer, FrameBufferInfo};
+use core::fmt;
+use noto_sans_mono_bitmap::{get_raster, get_raster_width, FontWeight, RasterHeight};
+
+const FONT_SIZE: RasterHeight = RasterHeight::Size16;
+const FONT_WEIGHT: FontWeight = FontWeight::Regular;
+const CHAR_WIDTH: usize = get_raster_width(FONT_WEIGHT, FONT_SIZE);
+const LINE_HEIGHT: usize = FONT_SIZE as usize;
+const MARGIN: usize = 8;
+
+pub struct Writer {
+    buffer: &'static mut [u8],
+    info: FrameBufferInfo,
+    x: usize,
+    y: usize,
+}
+
+
+impl Writer {
+    pub fn new(framebuffer: FrameBuffer) -> Writer {
+        let info = framebuffer.info();
+        let buffer = framebuffer.into_buffer();
+        let mut writer = Writer { buffer, info, x: MARGIN, y: MARGIN };
+        writer.clear();
+        writer
+    }
+
+    pub fn clear(&mut self) {
+        self.buffer.fill(0);
+        self.x = MARGIN;
+        self.y = MARGIN;
+    }
+
+    fn newline(&mut self) {
+        self.x = MARGIN;
+        self.y += LINE_HEIGHT;
+    }
+
+    fn write_char(&mut self, c: char) {
+        match c {
+            '\n' => self.newline(),
+            c => {
+                if self.x + CHAR_WIDTH > self.info.width - MARGIN {
+                    self.newline();
+                }
+                if self.y + LINE_HEIGHT > self.info.height - MARGIN {
+                    self.clear();
+                }
+                let glyph = match get_raster(c, FONT_WEIGHT, FONT_SIZE) {
+                    Some(glyph) => glyph,
+                    None => get_raster('?', FONT_WEIGHT, FONT_SIZE).unwrap(),
+                };
+                for (row, line) in glyph.raster().iter().enumerate() {
+                    for (col, brightness) in line.iter().enumerate() {
+                        self.write_pixel(self.x + col, self.y + row, *brightness);
+                    }
+                }
+                self.x += CHAR_WIDTH;
+            }
+        }
+    }
+
+    fn write_pixel(&mut self, x: usize, y: usize, brightness: u8) {
+        let bytes_per_pixel = self.info.bytes_per_pixel;
+        let offset = (y * self.info.stride + x) * bytes_per_pixel;
+        for i in 0..bytes_per_pixel.min(3) {
+            self.buffer[offset + i] = brightness;
+        }
+    }
+}
+
+impl fmt::Write for Writer {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        for c in text.chars() {
+            self.write_char(c);
+        }
+        Ok(())
+    }
+}
