@@ -39,6 +39,15 @@ impl Writer {
         self.y += LINE_HEIGHT;
     }
 
+    fn scroll(&mut self) {
+        let row_bytes = self.info.stride * self.info.bytes_per_pixel;
+        let shift = LINE_HEIGHT * row_bytes;
+        self.buffer.copy_within(shift.., 0);
+        let len = self.buffer.len();
+        self.buffer[len - shift..].fill(0);
+        self.y -= LINE_HEIGHT;
+    }
+
         pub fn backspace(&mut self) {
         if self.x >= MARGIN + CHAR_WIDTH {
             self.x -= CHAR_WIDTH;
@@ -58,8 +67,8 @@ impl Writer {
                 if self.x + CHAR_WIDTH > self.info.width - MARGIN {
                     self.newline();
                 }
-                if self.y + LINE_HEIGHT > self.info.height - MARGIN {
-                    self.clear();
+                while self.y + LINE_HEIGHT > self.info.height - MARGIN {
+                    self.scroll();
                 }
                 let glyph = match get_raster(c, FONT_WEIGHT, FONT_SIZE) {
                     Some(glyph) => glyph,
