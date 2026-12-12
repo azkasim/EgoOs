@@ -3,6 +3,7 @@
 #![feature(abi_x86_interrupt)]
 mod framebuffer;
 mod interrupts;
+mod shell;
 
 use bootloader_api::{entry_point, BootInfo};
 use core::panic::PanicInfo;
@@ -15,8 +16,9 @@ fn kernel_main(boot_info: &'static mut BootInfo) -> ! {
     }
     interrupts::init_idt();
 
-   println!("Hello from EgoOS!");
-    println!("1 + 1 = {}", 1 + 1);
+    println!("Hello from EgoOS!");
+    println!("Type 'help' for commands.");
+    print!("> ");
 
     unsafe { interrupts::PICS.lock().initialize() };
     x86_64::instructions::interrupts::enable();

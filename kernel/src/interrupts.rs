@@ -54,7 +54,21 @@ extern "x86-interrupt" fn keyboard_interrupt_handler(_stack_frame: InterruptStac
     if let Ok(Some(key_event)) = keyboard.add_byte(scancode) {
         if let Some(key) = keyboard.process_keyevent(key_event) {
             match key {
-                DecodedKey::Unicode(character) => print!("{}", character),
+                DecodedKey::Unicode('\n') => {
+                    println!();
+                    let mut line = crate::shell::LINE.lock();
+                    crate::shell::run_command(line.as_str());
+                    line.clear();
+                    print!("> ");
+                }
+                DecodedKey::Unicode('\u{8}') => {
+                    crate::shell::LINE.lock().backspace();
+                    crate::framebuffer::backspace();
+                }
+                DecodedKey::Unicode(character) => {
+                    crate::shell::LINE.lock().push(character);
+                    print!("{}", character);
+                }
                 DecodedKey::RawKey(_) => {}
             }
         }

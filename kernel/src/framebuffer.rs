@@ -34,10 +34,22 @@ impl Writer {
         self.y = MARGIN;
     }
 
-    fn newline(&mut self) {
+     fn newline(&mut self) {
         self.x = MARGIN;
         self.y += LINE_HEIGHT;
     }
+
+        pub fn backspace(&mut self) {
+        if self.x >= MARGIN + CHAR_WIDTH {
+            self.x -= CHAR_WIDTH;
+            for row in 0..LINE_HEIGHT {
+                for col in 0..CHAR_WIDTH {
+                    self.write_pixel(self.x + col, self.y + row, 0);
+                }
+            }
+        }
+    }
+
 
     fn write_char(&mut self, c: char) {
         match c {
@@ -91,6 +103,22 @@ pub fn _print(args: fmt::Arguments) {
     x86_64::instructions::interrupts::without_interrupts(|| {
         if let Some(ref mut writer) = *WRITER.lock() {
             writer.write_fmt(args).unwrap();
+        }
+    });
+}
+
+pub fn clear_screen() {
+    x86_64::instructions::interrupts::without_interrupts(|| {
+        if let Some(ref mut writer) = *WRITER.lock() {
+            writer.clear();
+        }
+    });
+}
+
+pub fn backspace() {
+    x86_64::instructions::interrupts::without_interrupts(|| {
+        if let Some(ref mut writer) = *WRITER.lock() {
+            writer.backspace();
         }
     });
 }
